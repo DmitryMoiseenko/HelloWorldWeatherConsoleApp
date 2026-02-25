@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant User
+    participant Program
+    participant LocationService
+    participant WeatherService
+    participant Geocoding as Open-Meteo Geocoding
+    participant IPAPI as IP-API.com
+    participant Weather as Open-Meteo Weather
+
+    alt User provides city name
+        User->>Program: dotnet run London
+        Program->>LocationService: ResolveByNameAsync("London")
+        LocationService->>Geocoding: GET /v1/search?name=London
+        Geocoding-->>LocationService: { results: [{ name, lat, lon }] }
+        LocationService-->>Program: Location
+    else User provides no args
+        User->>Program: dotnet run
+        Program->>LocationService: ResolveByIpAsync()
+        LocationService->>IPAPI: GET /json/?fields=...
+        IPAPI-->>LocationService: { status, lat, lon, city, country }
+        LocationService-->>Program: Location
+    end
+
+    Program->>WeatherService: GetCurrentWeatherAsync(location)
+    WeatherService->>Weather: GET /v1/forecast?latitude=&longitude=...
+    Weather-->>WeatherService: { current: { temp, humidity, ... } }
+    WeatherService-->>Program: WeatherData
+    Program->>User: Print weather to console

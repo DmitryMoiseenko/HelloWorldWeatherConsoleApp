@@ -1,0 +1,29 @@
+flowchart TB
+    subgraph HelloWorld["HelloWorld Project"]
+        subgraph Host["Host Layer"]
+            Program["Program.cs<br/>Entry point & orchestration"]
+        end
+
+        subgraph Services["Service Layer"]
+            LocationService["LocationService<br/>Geocoding & IP lookup"]
+            WeatherService["WeatherService<br/>Weather forecast"]
+        end
+
+        subgraph Domain["Domain"]
+            Models["Models<br/>Location, WeatherData"]
+        end
+    end
+
+    subgraph External["External APIs"]
+        Geocoding[Open-Meteo Geocoding]
+        IPGeo[IP-API.com]
+        Weather[Open-Meteo Weather]
+    end
+
+    Program -->|"ResolveByNameAsync<br/>ResolveByIpAsync"| LocationService
+    Program -->|"GetCurrentWeatherAsync"| WeatherService
+    LocationService --> Models
+    WeatherService --> Models
+    LocationService -->|"GET /v1/search"| Geocoding
+    LocationService -->|"GET /json"| IPGeo
+    WeatherService -->|"GET /v1/forecast"| Weather

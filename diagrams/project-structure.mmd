@@ -1,0 +1,17 @@
+flowchart LR
+    subgraph Solution["HelloWorld.slnx"]
+        subgraph Main["HelloWorld"]
+            P[Program.cs]
+            LS[LocationService.cs]
+            WS[WeatherService.cs]
+            M[Models.cs]
+        end
+
+        subgraph Tests["HelloWorld.Tests"]
+            LST[LocationServiceTests]
+            WST[WeatherServiceTests]
+            FH[FakeHttpMessageHandler]
+        end
+    end
+
+    Tests -.->|"references"| Main

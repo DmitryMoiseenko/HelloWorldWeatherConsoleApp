@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HelloWorld Architecture</title>
+  <style>
+    @media print {
+      .no-print { display: none; }
+      .diagram { break-inside: avoid; page-break-inside: avoid; }
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px;
+      color: #1a1a1a;
+      line-height: 1.5;
+    }
+
+    h1 {
+      font-size: 28px;
+      border-bottom: 2px solid #333;
+      padding-bottom: 8px;
+      margin-bottom: 32px;
+    }
+
+    h2 {
+      font-size: 20px;
+      color: #333;
+      margin-top: 40px;
+      margin-bottom: 16px;
+    }
+
+    .diagram {
+      margin: 20px 0 40px;
+      text-align: center;
+    }
+
+    .diagram .mermaid {
+      display: inline-block;
+      text-align: left;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #f5f5f5;
+      font-weight: 600;
+    }
+
+    .hint {
+      background: #f0f7ff;
+      border: 1px solid #cce0ff;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 32px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>HelloWorld &mdash; Architecture Diagrams</h1>
+
+  <div class="hint no-print">
+    To save as PDF: press <strong>Ctrl+P</strong> (or Cmd+P on Mac), then choose <strong>"Save as PDF"</strong> as the destination.
+  </div>
+
+  <h2>1. System Context</h2>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart TB
+    subgraph User["User"]
+        CLI[Console / CLI]
+    end
+
+    subgraph HelloWorld["HelloWorld App"]
+        direction TB
+        App[Console Application]
+    end
+
+    subgraph External["External APIs"]
+        Geocoding["Open-Meteo Geocoding\ngeocoding-api.open-meteo.com"]
+        IPGeo["IP-API.com\nip-api.com"]
+        Weather["Open-Meteo Weather\napi.open-meteo.com"]
+    end
+
+    CLI -->|"args (city name)"| App
+    CLI -->|"no args"| App
+    App -->|"search by name"| Geocoding
+    App -->|"resolve by IP"| IPGeo
+    App -->|"forecast by coordinates"| Weather
+    App -->|"weather output"| CLI
+    </pre>
+  </div>
+
+  <h2>2. Component Diagram</h2>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart TB
+    subgraph HelloWorld["HelloWorld Project"]
+        subgraph Host["Host Layer"]
+            Program["Program.cs\nEntry point and orchestration"]
+        end
+
+        subgraph Services["Service Layer"]
+            LocationService["LocationService\nGeocoding and IP lookup"]
+            WeatherService["WeatherService\nWeather forecast"]
+        end
+
+        subgraph Domain["Domain"]
+            Models["Models\nLocation, WeatherData"]
+        end
+    end
+
+    subgraph External["External APIs"]
+        Geocoding[Open-Meteo Geocoding]
+        IPGeo[IP-API.com]
+        Weather[Open-Meteo Weather]
+    end
+
+    Program -->|"ResolveByNameAsync\nResolveByIpAsync"| LocationService
+    Program -->|"GetCurrentWeatherAsync"| WeatherService
+    LocationService --> Models
+    WeatherService --> Models
+    LocationService -->|"GET /v1/search"| Geocoding
+    LocationService -->|"GET /json"| IPGeo
+    WeatherService -->|"GET /v1/forecast"| Weather
+    </pre>
+  </div>
+
+  <h2>3. Data Flow</h2>
+  <div class="diagram">
+    <pre class="mermaid">
+sequenceDiagram
+    participant User
+    participant Program
+    participant LocationService
+    participant WeatherService
+    participant Geocoding as Open-Meteo Geocoding
+    participant IPAPI as IP-API.com
+    participant Weather as Open-Meteo Weather
+
+    alt User provides city name
+        User->>Program: dotnet run London
+        Program->>LocationService: ResolveByNameAsync("London")
+        LocationService->>Geocoding: GET /v1/search?name=London
+        Geocoding-->>LocationService: results: [name, lat, lon]
+        LocationService-->>Program: Location
+    else User provides no args
+        User->>Program: dotnet run
+        Program->>LocationService: ResolveByIpAsync()
+        LocationService->>IPAPI: GET /json/?fields=...
+        IPAPI-->>LocationService: status, lat, lon, city, country
+        LocationService-->>Program: Location
+    end
+
+    Program->>WeatherService: GetCurrentWeatherAsync(location)
+    WeatherService->>Weather: GET /v1/forecast?lat=...
+    Weather-->>WeatherService: current: temp, humidity, ...
+    WeatherService-->>Program: WeatherData
+    Program->>User: Print weather to console
+    </pre>
+  </div>
+
+  <h2>4. Project Structure</h2>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart LR
+    subgraph Solution["HelloWorld.slnx"]
+        subgraph Main["HelloWorld"]
+            P[Program.cs]
+            LS[LocationService.cs]
+            WS[WeatherService.cs]
+            M[Models.cs]
+        end
+
+        subgraph Tests["HelloWorld.Tests"]
+            LST[LocationServiceTests]
+            WST[WeatherServiceTests]
+            FH[FakeHttpMessageHandler]
+        end
+    end
+
+    Tests -.->|"references"| Main
+    </pre>
+  </div>
+
+  <h2>5. Dependencies</h2>
+  <table>
+    <thead>
+      <tr><th>Component</th><th>Depends On</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Program</td><td>LocationService, WeatherService</td></tr>
+      <tr><td>LocationService</td><td>HttpClient, Models (Location)</td></tr>
+      <tr><td>WeatherService</td><td>HttpClient, Models (Location, WeatherData)</td></tr>
+      <tr><td>HelloWorld.Tests</td><td>HelloWorld, xUnit, FakeHttpMessageHandler</td></tr>
+    </tbody>
+  </table>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'default' });
+  </script>
+</body>
+</html>

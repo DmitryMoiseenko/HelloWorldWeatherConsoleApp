@@ -1,0 +1,22 @@
+flowchart TB
+    subgraph User["👤 User"]
+        CLI[Console / CLI]
+    end
+
+    subgraph HelloWorld["HelloWorld App"]
+        direction TB
+        App[Console Application]
+    end
+
+    subgraph External["External APIs"]
+        Geocoding[Open-Meteo Geocoding<br/>geocoding-api.open-meteo.com]
+        IPGeo[IP-API.com<br/>ip-api.com]
+        Weather[Open-Meteo Weather<br/>api.open-meteo.com]
+    end
+
+    CLI -->|"args (city name)"| App
+    CLI -->|"no args"| App
+    App -->|"search by name"| Geocoding
+    App -->|"resolve by IP"| IPGeo
+    App -->|"forecast by coordinates"| Weather
+    App -->|"weather output"| CLI
